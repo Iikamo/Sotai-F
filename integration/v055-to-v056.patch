@@ -1,0 +1,63 @@
+--- a/core.py
++++ b/core.py
+@@ -6,4 +6,5 @@
+ HEIGHT='全体スケール'
+ BACK43=[('Trap','僧帽筋'),('Delta','肩の後ろ'),('Lat','広背筋'),('Spine','背骨沿いの筋肉'),('Blade','肩甲骨の起伏'),('Follow','肩甲骨の連動')]
++BACK56='背中のふくらみ'
+ LINK='腕と胸の連動'
+ ARM='腕の長さ'
+@@ -56,4 +57,7 @@
+  if not isinstance(a,dict) or a.get('id')!=TAG:raise ValueError('Figure05の設定を指定してください')
+  data=a['values']
++ # Settings stored before v056 keep the look they had : the back swells with a raised arm.
++ late=bool(c.get('f56_back')) and isinstance(data,dict) and BACK56 not in data
++ names=set(config(c))-({BACK56} if late else set())
+  if c.get('f52_thigh') and isinstance(data,dict):
+   thigh=data.get('太ももの太さ')
+@@ -61,7 +65,7 @@
+    data={**data,'太ももの太さ':3.}
+  if c.get('f50_thigh') and isinstance(data,dict) and '太ももの丸み' not in data:
+-  if set(data) in (set(config(c))-{'太ももの丸み'},set(config(c))-{'太ももの丸み'}-{v for _,v in BACK43}):
++  if set(data) in (names-{'太ももの丸み'},names-{'太ももの丸み'}-{v for _,v in BACK43}):
+    data={**data,'太ももの丸み':0.}
+- if c.get('f43_back') and isinstance(data,dict) and set(data)==set(config(c))-{v for _,v in BACK43}:
++ if c.get('f43_back') and isinstance(data,dict) and set(data)==names-{v for _,v in BACK43}:
+   data={**original(c),**data}
+  old={HEIGHT,*(v for _,v in PAIRS)}
+@@ -75,3 +79,4 @@
+   spec=config(c)
+   data={k:2. if k in spec and spec[k]['hi']==2. and type(v) in (float,int) and 2.<v<=3. else v for k,v in data.items()}
++ if late and BACK56 not in data:data={**data,BACK56:original(c)[BACK56]}
+  apply(c,data)
+--- a/shoulder27.py
++++ b/shoulder27.py
+@@ -35,5 +35,5 @@
+             obj.hide_select=True
+             for m in obj.modifiers:
+-                m.show_viewport=m.type in ('VERTEX_WEIGHT_MIX','ARMATURE')
++                m.show_viewport=m.type in ('VERTEX_WEIGHT_MIX','ARMATURE') or m.name.startswith('F56')
+             bpy.context.scene.collection.objects.link(obj)
+             obj.hide_set(True)
+--- a/Studio.py
++++ b/Studio.py
+@@ -15,5 +15,5 @@
+ import touch7 as touch
+ import grip8 as grip
+-from core import LINES29,ROOTS29,STYLE29,original,BACK43
++from core import LINES29,ROOTS29,STYLE29,original,BACK43,BACK56
+ import json
+ PANELS=GROUPS+[('長さ',LENGTHS),('胸と乳首の向き',DIRECTIONS),('手足のライン',LINES29),('胸の付け根',ROOTS29)]
+@@ -223,4 +223,5 @@
+                     for k,v in PANELS[int(self.mode[1:])][1]:vals[v]=orig[v]
+                     if self.mode=='G2' and c.get('f50_thigh'):vals['太ももの丸み']=orig['太ももの丸み']
++                    if self.mode=='G9' and c.get('f56_back'):vals[BACK56]=orig[BACK56]
+                 else:
+                     k=self.mode[1:];vals[k]=orig[k]
+@@ -349,4 +350,7 @@
+             col.label(text='連動は左右の腕に個別に追従')
+             col.label(text='起伏を0にすると肩甲骨の変形も停止')
++            if c.get('f56_back'):
++                slider(col,c,BACK56)
++                col.label(text='腕を上げたとき　0 なし　1 従来')
+         for key,label in PANELS[i][1]:
+             slider(col,c,label)
