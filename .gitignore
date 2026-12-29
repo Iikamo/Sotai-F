@@ -1,0 +1,10 @@
+# 公開対象はソースと検証文書だけに限定する
+*
+!*/
+!.gitignore
+!/README.md
+!/fix56.py
+!/integration/*.patch
+!/tests/*.py
+!/docs/*.md
+__pycache__/
